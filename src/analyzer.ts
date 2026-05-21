@@ -141,7 +141,7 @@ const RETRY_DELAYS = [2000, 4000, 8000];
 const VALID_CATEGORIES: WorkCategory[] = ['功能开发', 'Bug 修复', '代码重构', '文档更新', '配置变更', '其他'];
 
 /**
- * 构建发送给 AI 的 prompt
+ * 构建发送给 AI 的 prompt（普通模式）
  */
 function buildPrompt(commits: CommitRecord[]): string {
   const commitLines = commits.map(c =>
@@ -179,6 +179,45 @@ ${commitLines}
 2. commitHashes 中使用提交记录中的完整 hash（方括号中的短 hash 对应的完整值为：${commits.map(c => `${c.hash.slice(0, 7)}=${c.hash}`).join(', ')}）
 3. 每个提交必须且只能出现在一个工作项中
 4. summary 不超过100个字符`;
+}
+
+/**
+ * 构建发送给 AI 的 prompt（detail 模式，含代码变更）
+ */
+function buildDetailPrompt(commits: CommitRecord[]): string {
+  const commitBlocks = commits.map(c => {
+    const diffSection = c.diff ? `\n代码变更:\n${c.diff}` : '';
+    return `---\n仓库: ${c.repository}\nHash: ${c.hash}\n提交信息: ${c.message}${diffSection}`;
+  }).join('\n\n');
+
+  return `你是一个专业的技术周报撰写助手。请根据以下 Git 提交记录及其代码变更内容，为每个仓库生成详细的工作描述。
+
+要求：
+1. 根据代码变更的实际内容，用专业但易懂的语言描述做了什么工作
+2. 将相关的提交合并为一条工作描述（比如同一个功能的多次提交合并描述）
+3. 描述要具体，体现技术细节和业务价值，适合汇报给领导
+4. 每条工作描述控制在 50-150 个字符
+5. 分类规则：功能开发、Bug 修复、代码重构、文档更新、配置变更、其他
+
+提交记录及代码变更：
+${commitBlocks}
+
+请以 JSON 格式返回结果：
+{
+  "workItems": [
+    {
+      "category": "分类名称",
+      "summary": "详细的工作描述",
+      "commitHashes": ["完整的commit hash"]
+    }
+  ]
+}
+
+注意：
+1. category 必须是以下之一：功能开发、Bug 修复、代码重构、文档更新、配置变更、其他
+2. summary 要具体描述做了什么，不要只写 commit message 原文
+3. 每个提交必须且只能出现在一个工作项中
+4. commitHashes 使用完整的 40 字符 hash`;
 }
 
 /**
@@ -225,7 +264,7 @@ function validateAIResponse(data: unknown, commits: CommitRecord[]): WorkItem[] 
 
     validItems.push({
       category: workItem.category as WorkCategory,
-      summary: workItem.summary.slice(0, 100),
+      summary: workItem.summary.slice(0, 150),
       commitHashes: workItem.commitHashes as string[],
     });
   }
@@ -246,9 +285,10 @@ function validateAIResponse(data: unknown, commits: CommitRecord[]): WorkItem[] 
  */
 async function callAIWithRetry(
   commits: CommitRecord[],
-  aiConfig: AppConfig['ai']
+  aiConfig: AppConfig['ai'],
+  detail: boolean = false
 ): Promise<WorkItem[] | null> {
-  const prompt = buildPrompt(commits);
+  const prompt = detail ? buildDetailPrompt(commits) : buildPrompt(commits);
 
   for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
     try {
@@ -311,12 +351,19 @@ async function callAIWithRetry(
  *
  * @param commits - 提交记录列表
  * @param aiConfig - AI 配置（apiUrl, apiKey, model, timeout, maxRetries）
+ * @param detail - 是否使用 detail 模式（含代码变更分析）
  * @returns 分析结果，包含工作项列表和分析模式标识
  */
-export async function analyze(commits: CommitRecord[], aiConfig: AppConfig['ai']): Promise<AnalysisResult> {
+export async function analyze(commits: CommitRecord[], aiConfig: AppConfig['ai'], detail: boolean = false): Promise<AnalysisResult> {
   // AI 未配置时直接使用关键词模式
   if (!aiConfig.apiUrl || !aiConfig.apiKey) {
     process.stderr.write('[WARN] AI 服务未配置（缺少 apiUrl 或 apiKey），使用关键词匹配模式\n');
+    return analyzeWithKeywords(commits);
+  }
+
+  // detail 模式必须有 AI 配置
+  if (detail && (!aiConfig.apiUrl || !aiConfig.apiKey)) {
+    process.stderr.write('[WARN] --detail 模式需要配置 AI 服务，回退到关键词匹配模式\n');
     return analyzeWithKeywords(commits);
   }
 
@@ -325,12 +372,13 @@ export async function analyze(commits: CommitRecord[], aiConfig: AppConfig['ai']
     return { workItems: [], mode: 'ai' };
   }
 
-  // 分批处理
-  const batches = commits.length > 200 ? batchCommits(commits) : [commits];
+  // detail 模式下分批大小更小（因为 diff 内容较大）
+  const batchSize = detail ? 20 : 200;
+  const batches = commits.length > batchSize ? batchCommits(commits, batchSize) : [commits];
   const allWorkItems: WorkItem[] = [];
 
   for (const batch of batches) {
-    const result = await callAIWithRetry(batch, aiConfig);
+    const result = await callAIWithRetry(batch, aiConfig, detail);
     if (result === null) {
       // AI 分析失败，回退到关键词模式
       process.stderr.write('[ERROR] AI 分析失败（已重试 3 次），回退到关键词匹配模式\n');

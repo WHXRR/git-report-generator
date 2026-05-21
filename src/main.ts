@@ -88,11 +88,16 @@ export async function run(subCommand: SubCommand, options: CLIOptions): Promise<
   }
 
   // 5. 收集提交记录
-  process.stderr.write('[INFO] 正在收集提交记录...\n');
+  const useDetail = options.detail === true;
+  if (useDetail) {
+    process.stderr.write('[INFO] 正在收集提交记录（含代码变更）...\n');
+  } else {
+    process.stderr.write('[INFO] 正在收集提交记录...\n');
+  }
   const allCommits: CommitRecord[] = [];
 
   for (const repo of scanResult.validRepos) {
-    const result = await collect(repo, timeRange, author);
+    const result = await collect(repo, timeRange, author, useDetail);
     if (result.commits.length > 0) {
       allCommits.push(...result.commits);
       process.stderr.write(`[INFO] 已收集 ${result.commits.length} 条提交 (from ${repo.name})\n`);
@@ -101,7 +106,7 @@ export async function run(subCommand: SubCommand, options: CLIOptions): Promise<
 
   // 6. AI 分析
   process.stderr.write('[INFO] 正在分析提交记录...\n');
-  const analysisResult = await analyze(allCommits, config.ai);
+  const analysisResult = await analyze(allCommits, config.ai, useDetail);
   process.stderr.write(`[INFO] 分析完成，使用 ${analysisResult.mode} 模式\n`);
 
   // 7. 格式化报告

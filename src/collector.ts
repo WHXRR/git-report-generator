@@ -116,12 +116,14 @@ export async function resolveAuthor(cliAuthor?: string): Promise<string> {
  * @param repo - 有效仓库信息
  * @param timeRange - 时间范围
  * @param author - 作者过滤字符串（子字符串匹配，不区分大小写）
+ * @param detail - 是否获取代码 diff 内容
  * @returns CollectionResult 包含提交记录和仓库名称
  */
 export async function collect(
   repo: ValidRepository,
   timeRange: TimeRange,
-  author: string
+  author: string,
+  detail: boolean = false
 ): Promise<CollectionResult> {
   const fromISO = timeRange.from.toISOString();
   const toISO = timeRange.to.toISOString();
@@ -164,6 +166,27 @@ export async function collect(
       if (!seen.has(commit.hash)) {
         seen.add(commit.hash);
         deduplicated.push(commit);
+      }
+    }
+
+    // detail 模式：获取每个 commit 的 diff 内容
+    if (detail && deduplicated.length > 0) {
+      for (const commit of deduplicated) {
+        try {
+          // 获取 diff，限制大小避免过大
+          const diff = await git.raw([
+            'show',
+            '--stat',
+            '--patch',
+            '--no-color',
+            commit.hash,
+            '--',
+          ]);
+          // 截断过长的 diff（每个 commit 最多保留 3000 字符）
+          commit.diff = diff.length > 3000 ? diff.slice(0, 3000) + '\n... (已截断)' : diff;
+        } catch {
+          commit.diff = '';
+        }
       }
     }
 

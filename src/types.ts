@@ -15,6 +15,7 @@ export interface CLIOptions {
   from?: string;         // -f, 自定义起始日期 YYYY-MM-DD
   to?: string;           // -t, 自定义结束日期 YYYY-MM-DD
   repos?: string[];      // -r, 命令行指定的仓库路径
+  detail?: boolean;      // --detail, 获取代码 diff 进行 AI 深度分析
 }
 
 /** 子命令类型：daily/weekly/monthly 缩写 */
@@ -77,6 +78,7 @@ export interface CommitRecord {
   message: string;
   files: string[];
   repository: string;
+  diff?: string;         // 代码变更内容（--detail 模式下填充）
 }
 
 /** 收集结果 */

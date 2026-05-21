@@ -35,7 +35,8 @@ export function createProgram(): Command {
     .option('-a, --author <name>', '提交作者过滤')
     .option('-f, --from <date>', '自定义起始日期 (YYYY-MM-DD)')
     .option('-t, --to <date>', '自定义结束日期 (YYYY-MM-DD)')
-    .option('-r, --repos <path>', '仓库路径（可多次指定）', collectRepos, undefined);
+    .option('-r, --repos <path>', '仓库路径（可多次指定）', collectRepos, undefined)
+    .option('--detail', '获取代码变更内容，通过 AI 生成详细工作描述');
 
   // 子命令：d（日报）
   program
@@ -76,6 +77,7 @@ export function extractOptions(program: Command): CLIOptions {
     from: opts.from,
     to: opts.to,
     repos: opts.repos,
+    detail: opts.detail,
   };
 }
 

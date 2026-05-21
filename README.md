@@ -20,6 +20,11 @@ npm run w
 
 # 生成月报，输出到 report.md
 npm run y
+
+# 深度分析模式（获取代码变更，AI 生成详细工作描述，适合汇报）
+npm run d:detail
+npm run w:detail
+npm run y:detail
 ```
 
 ## 配置
@@ -86,6 +91,7 @@ npm run gr -- w -a "张三" -o weekly-report.md -r /path/to/repo
 | `-t <date>` | 自定义结束日期，格式 YYYY-MM-DD |
 | `-r <path>` | 仓库路径，可多次指定，覆盖配置文件 |
 | `-c <path>` | 配置文件路径，默认为项目根目录 `.grconfig.yaml` |
+| `--detail` | 深度分析模式：获取代码 diff，AI 生成详细工作描述 |
 
 ## 工作分类规则
 
