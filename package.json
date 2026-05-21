@@ -1,0 +1,35 @@
+{
+  "name": "git-report-generator",
+  "version": "1.0.0",
+  "description": "Git 提交记录分析工具，自动收集多个仓库的提交记录并生成结构化工作报告",
+  "type": "module",
+  "bin": {
+    "gr": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "gr": "node dist/cli.js",
+    "d": "node dist/cli.js d -o report.md",
+    "w": "node dist/cli.js w -o report.md",
+    "y": "node dist/cli.js m -o report.md"
+  },
+  "keywords": [
+    "git",
+    "report",
+    "cli"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^14.0.3",
+    "simple-git": "^3.36.0",
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.1",
+    "fast-check": "^4.8.0",
+    "vitest": "^4.1.7"
+  }
+}
