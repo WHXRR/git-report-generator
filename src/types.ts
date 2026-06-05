@@ -18,8 +18,8 @@ export interface CLIOptions {
   detail?: boolean;      // --detail, 获取代码 diff 进行 AI 深度分析
 }
 
-/** 子命令类型：daily/weekly/monthly 缩写 */
-export type SubCommand = 'd' | 'w' | 'm';
+/** 子命令类型：yesterday/daily/weekly/monthly 缩写 */
+export type SubCommand = 'yd' | 'd' | 'w' | 'm';
 
 // ============================================================
 // Config Manager Types

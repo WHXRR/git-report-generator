@@ -38,6 +38,14 @@ export function createProgram(): Command {
     .option('-r, --repos <path>', '仓库路径（可多次指定）', collectRepos, undefined)
     .option('--detail', '获取代码变更内容，通过 AI 生成详细工作描述');
 
+  // 子命令：yd（昨日报告）
+  program
+    .command('yd')
+    .description('生成昨日报告（昨天提交记录）')
+    .action(async () => {
+      await handleCommand('yd', program);
+    });
+
   // 子命令：d（日报）
   program
     .command('d')

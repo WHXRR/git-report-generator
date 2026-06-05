@@ -58,6 +58,11 @@ export function resolveTimeRange(subCommand?: SubCommand, from?: string, to?: st
   const now = new Date();
 
   switch (subCommand) {
+    case 'yd': {
+      const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+      const yesterdayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59);
+      return { from: yesterdayStart, to: yesterdayEnd };
+    }
     case 'd': {
       const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
       return { from: dayStart, to: now };

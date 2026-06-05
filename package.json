@@ -11,9 +11,11 @@
     "test": "vitest --run",
     "test:watch": "vitest",
     "gr": "node dist/cli.js",
+    "yd": "node dist/cli.js yd -o report.md",
     "d": "node dist/cli.js d -o report.md",
     "w": "node dist/cli.js w -o report.md",
     "y": "node dist/cli.js m -o report.md",
+    "yd:detail": "node dist/cli.js yd --detail -o report.md",
     "d:detail": "node dist/cli.js d --detail -o report.md",
     "w:detail": "node dist/cli.js w --detail -o report.md",
     "y:detail": "node dist/cli.js m --detail -o report.md"

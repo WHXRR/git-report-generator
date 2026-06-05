@@ -18,6 +18,7 @@ import { format } from './formatter.js';
  */
 function mapSubCommandToReportType(subCommand: SubCommand): ReportType {
   switch (subCommand) {
+    case 'yd': return 'daily';
     case 'd': return 'daily';
     case 'w': return 'weekly';
     case 'm': return 'monthly';
